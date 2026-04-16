@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe</title>
+  <link rel="stylesheet" href="style1.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🎮 Tic Tac Toe</h1>
+
+    <!-- Player Names -->
+    <div class="player-info">
+      <div class="player" id="playerX">
+        <strong>X</strong><br>
+        <span id="nameX">Player X</span>
+      </div>
+      <div class="player" id="playerO">
+        <strong>O</strong><br>
+        <span id="nameO">Player O</span>
+      </div>
+    </div>
+
+    <!-- Score Board -->
+    <div class="score-board">
+      <div>X Wins: <span id="scoreX">0</span></div>
+      <div>Draws: <span id="scoreDraw">0</span></div>
+      <div>O Wins: <span id="scoreO">0</span></div>
+    </div>
+
+    <div class="time">Time: <span id="timer">00:00</span></div>
+
+    <!-- Name Entry -->
+    <div class="controls">
+      <input type="text" id="nameInput" placeholder="Enter player name">
+      <button onclick="assignName()">Assign Name</button>
+    </div>
+
+    <!-- Game Grid -->
+    <div class="grid" id="grid">
+      <!-- Cells will be created by JavaScript -->
+    </div>
+
+    <button class="restart-btn" onclick="restartGame()">Restart Game</button>
+  </div>
+
+  <!-- Game End Modal -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <h2 id="modalMessage"></h2>
+      <button class="close-btn" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    
+    let board = Array(9).fill(null);
+    let currentPlayer = 'X';
+    let gameActive = false;
+    let scores = { X: 0, O: 0, Draw: 0 };
+    let timerInterval = null;
+    let seconds = 0;
+
+    // Player Names
+    let playerNames = { X: "Player X", O: "Player O" };
+
+    // DOM Elements
+    const grid = document.getElementById('grid');
+    const nameX = document.getElementById('nameX');
+    const nameO = document.getElementById('nameO');
+    const scoreX = document.getElementById('scoreX');
+    const scoreO = document.getElementById('scoreO');
+    const scoreDraw = document.getElementById('scoreDraw');
+    const timerEl = document.getElementById('timer');
+    const modal = document.getElementById('modal');
+    const modalMessage = document.getElementById('modalMessage');
+
+    // Create Grid
+    function createGrid() {
+      grid.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.classList.add('cell');
+        cell.dataset.index = i;
+        cell.addEventListener('click', handleCellClick);
+        grid.appendChild(cell);
+      }
+    }
+
+    // Assign Name
+    function assignName() {
+      const input = document.getElementById('nameInput');
+      const name = input.value.trim();
+
+      if (!name) return;
+
+      if (currentPlayer === 'X' && !gameActive) {
+        playerNames.X = name;
+        nameX.textContent = name;
+      } else if (currentPlayer === 'O' && !gameActive) {
+        playerNames.O = name;
+        nameO.textContent = name;
+      }
+
+      // Switch to next player for naming
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+
+      // Enable game after both names are entered (optional - you can remove this logic)
+      if (playerNames.X !== "Player X" && playerNames.O !== "Player O") {
+        gameActive = true;
+      }
+
+      input.value = '';
+    }
+
+    // Handle Cell Click
+    function handleCellClick(e) {
+      const index = parseInt(e.target.dataset.index);
+
+      if (!gameActive || board[index] || !playerNames.X || !playerNames.O) return;
+
+      board[index] = currentPlayer;
+      e.target.textContent = currentPlayer;
+      e.target.classList.add(currentPlayer.toLowerCase());
+
+      checkGameResult();
+    }
+
+    // Check Win or Draw
+    function checkGameResult() {
+      const winConditions = [
+        [0,1,2], [3,4,5], [6,7,8], 
+        [0,3,6], [1,4,7], [2,5,8], 
+        [0,4,8], [2,4,6]           
+      ];
+
+      let roundWon = false;
+
+      for (let condition of winConditions) {
+        const [a, b, c] = condition;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          roundWon = true;
+          break;
+        }
+      }
+
+      if (roundWon) {
+        endGame(currentPlayer + " Wins!");
+        scores[currentPlayer]++;
+        updateScores();
+        pauseTimer();
+        return;
+      }
+
+      if (!board.includes(null)) {
+        endGame("It's a Draw!");
+        scores.Draw++;
+        updateScores();
+        pauseTimer();
+        return;
+      }
+
+      // Switch turn
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      updateActivePlayer();
+    }
+
+    function updateActivePlayer() {
+      document.getElementById('playerX').classList.toggle('active', currentPlayer === 'X');
+      document.getElementById('playerO').classList.toggle('active', currentPlayer === 'O');
+    }
+
+    // End Game
+    function endGame(message) {
+      gameActive = false;
+      modalMessage.textContent = message;
+      modal.style.display = 'flex';
+      pauseTimer();
+    }
+
+    function closeModal() {
+      modal.style.display = 'none';
+    }
+
+    // Update Scores
+    function updateScores() {
+      scoreX.textContent = scores.X;
+      scoreO.textContent = scores.O;
+      scoreDraw.textContent = scores.Draw;
+    }
+
+    // Timer
+    function startTimer() {
+      seconds = 0;
+      timerEl.textContent = "00:00";
+      if (timerInterval) clearInterval(timerInterval);
+
+      timerInterval = setInterval(() => {
+        seconds++;
+        const min = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const sec = (seconds % 60).toString().padStart(2, '0');
+        timerEl.textContent = `${min}:${sec}`;
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    // Restart Game
+    function restartGame() {
+      board = Array(9).fill(null);
+      currentPlayer = 'X';
+      gameActive = true;
+
+      document.querySelectorAll('.cell').forEach(cell => {
+        cell.textContent = '';
+        cell.classList.remove('x', 'o');
+      });
+
+      updateActivePlayer();
+      startTimer();
+      closeModal();
+    }
+
+    // Initialize Game
+    function initGame() {
+      createGrid();
+      updateActivePlayer();
+      
+      gameActive = false;
+    }
+
+    // Start the game
+    window.onload = initGame;
+  </script>
+</body>
+</html>
